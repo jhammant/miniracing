@@ -11,15 +11,20 @@ const KEYMAP = {
 };
 const ITEM_KEYS = new Set(['Space', 'ShiftLeft', 'ShiftRight', 'KeyX', 'Enter']);
 
+function keyHeld(action) {
+  for (const code of keys) if (KEYMAP[code] === action) return true;
+  return false;
+}
+
 export function initInput(root) {
   addEventListener('keydown', (e) => {
     if (e.target instanceof HTMLInputElement) return;
-    if (KEYMAP[e.code]) { keys.add(KEYMAP[e.code]); e.preventDefault(); }
+    if (KEYMAP[e.code]) { keys.add(e.code); e.preventDefault(); }
     else if (ITEM_KEYS.has(e.code) && !e.repeat) { itemTaps++; e.preventDefault(); }
     else if (e.code === 'KeyH' && !e.repeat) hornTaps++;
     else if ((e.code === 'Escape' || e.code === 'KeyP') && !e.repeat) pauseTaps++;
   });
-  addEventListener('keyup', (e) => keys.delete(KEYMAP[e.code]));
+  addEventListener('keyup', (e) => keys.delete(e.code));
   addEventListener('blur', () => { keys.clear(); touch.left = touch.right = touch.brake = false; });
 
   root.innerHTML = `
@@ -101,8 +106,8 @@ export function bindPad(root, { steer, brake, item, horn }) {
 // One reading per physics step. With auto-gas the car drives itself forward
 // and you only steer and brake, which is what works on a phone.
 export function readInput(autoGas, out) {
-  let steer = (keys.has('right') || touch.right ? 1 : 0) - (keys.has('left') || touch.left ? 1 : 0);
-  let gas = keys.has('gas') ? 1 : 0, brake = keys.has('brake') || touch.brake ? 1 : 0;
+  let steer = (keyHeld('right') || touch.right ? 1 : 0) - (keyHeld('left') || touch.left ? 1 : 0);
+  let gas = keyHeld('gas') ? 1 : 0, brake = keyHeld('brake') || touch.brake ? 1 : 0;
   for (const gp of (navigator.getGamepads?.() || [])) {
     if (!gp || !gp.connected) continue;
     const b = (i) => gp.buttons[i]?.value || 0;
